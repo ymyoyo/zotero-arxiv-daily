@@ -9,8 +9,7 @@ ENV PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn
 # 设置工作目录
 WORKDIR /app
 
-# 跳过安全更新，加快构建速度
-RUN echo 'APT::Get::AllowUnauthenticated "true";' > /etc/apt/apt.conf.d/99allow-unauthenticated
+# Allow release info changes for mirror compatibility
 RUN echo 'Acquire::AllowReleaseInfoChange::Suite "true";' > /etc/apt/apt.conf.d/99allow-releaseinfo-change
 
 # 设置debian镜像
