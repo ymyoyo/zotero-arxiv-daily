@@ -1,8 +1,10 @@
 from typing import Optional
 from functools import cached_property
 from tempfile import TemporaryDirectory
+import ast
 import arxiv
 import tarfile
+import os
 import re
 import time
 from llm import get_llm
@@ -101,12 +103,19 @@ class ArxivPaper:
                 logger.debug(f"Failed to find main tex file of {self.arxiv_id}: Not a tar file.")
                 return None
  
-            tex_files = [f for f in tar.getnames() if f.endswith('.tex')]
+            # Validate tar member names to prevent path traversal attacks
+            safe_names = []
+            for name in tar.getnames():
+                if os.path.isabs(name) or '..' in name.split('/'):
+                    logger.warning(f"Skipping suspicious tar entry: {name}")
+                    continue
+                safe_names.append(name)
+            tex_files = [f for f in safe_names if f.endswith('.tex')]
             if len(tex_files) == 0:
                 logger.debug(f"Failed to find main tex file of {self.arxiv_id}: No tex file.")
                 return None
             
-            bbl_file = [f for f in tar.getnames() if f.endswith('.bbl')]
+            bbl_file = [f for f in safe_names if f.endswith('.bbl')]
             match len(bbl_file) :
                 case 0:
                     if len(tex_files) > 1:
@@ -247,7 +256,7 @@ class ArxivPaper:
 
             try:
                 affiliations = re.search(r'\[.*?\]', affiliations, flags=re.DOTALL).group(0)
-                affiliations = eval(affiliations)
+                affiliations = ast.literal_eval(affiliations)
                 affiliations = list(set(affiliations))
                 affiliations = [str(a) for a in affiliations]
             except Exception as e:
